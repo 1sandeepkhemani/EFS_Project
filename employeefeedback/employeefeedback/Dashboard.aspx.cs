@@ -17,8 +17,7 @@ namespace employeefeedback
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-
-         FunctionFile.PageLoad(Response, Session);
+            FunctionFile.RequireAdmin(Response, Session);
 
             if (!IsPostBack)
             { 
@@ -114,34 +113,16 @@ namespace employeefeedback
 
               
                 Response.Write((i + 1) + ",");
-
-                string employeeid = row.Cells[1].Text.Trim();
-                Response.Write(employeeid + ",");
-
-                string employeeName = ((HyperLink)row.Cells[2].Controls[0]).Text;  
-                Response.Write(employeeName + ",");
-
-               
-                string role = row.Cells[3].Text;
-                Response.Write(role + ",");
-
-               
-                string status = row.Cells[4].Text;
-                Response.Write(status + ",");
-
-                
-                string duration = row.Cells[5].Text;
-                Response.Write(duration + ",");
-
-
-          
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[1].Text) + ",");
+                string employeeName = ((HyperLink)row.Cells[2].Controls[0]).Text;
+                Response.Write(FunctionFile.EscapeCsvField(employeeName) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[3].Text) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[4].Text) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[5].Text) + ",");
                 string averageRating = gvDashboard.DataKeys[i].Values["AverageRating"].ToString();
                 string totalFeedback = gvDashboard.DataKeys[i].Values["TotalFeedback"].ToString();
-
-              
                 string formattedRating = $"{averageRating}|{totalFeedback}";
-                Response.Write(formattedRating);
-
+                Response.Write(FunctionFile.EscapeCsvField(formattedRating));
                 Response.Write("\n"); 
             }
 

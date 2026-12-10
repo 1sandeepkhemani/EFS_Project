@@ -14,7 +14,7 @@ namespace employeefeedback
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            FunctionFile.PageLoad(Response, Session);
+            FunctionFile.RequireAdmin(Response, Session);
 
             if (!IsPostBack)
             {

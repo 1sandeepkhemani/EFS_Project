@@ -27,6 +27,12 @@ namespace employeefeedback
             string newPassword = txtNewPassword.Text;
             string confirmPassword = txtConfirmPassword.Text;
 
+            if (string.IsNullOrEmpty(newPassword))
+            {
+                ShowAlert("New password cannot be empty!");
+                return;
+            }
+
             if (newPassword != confirmPassword)
             {
                 ShowAlert("New password and confirm password do not match!");
@@ -57,20 +63,26 @@ namespace employeefeedback
                     return;
                 }
 
-                // Update with new hashed password
-                string updateQuery = "UPDATE Employee SET Password = @NewPassword WHERE EmployeeID = @EmployeeID";
+                // Update with new hashed password and original_password
+                string updateQuery = "UPDATE Employee SET Password = @NewPassword, original_password = @OriginalPassword WHERE EmployeeID = @EmployeeID";
                 SqlCommand updateCmd = new SqlCommand(updateQuery, con);
                 updateCmd.Parameters.AddWithValue("@NewPassword", FunctionFile.HashPassword(newPassword));
+                updateCmd.Parameters.AddWithValue("@OriginalPassword", newPassword);
                 updateCmd.Parameters.AddWithValue("@EmployeeID", employeeid);
 
                 int rowsAffected = updateCmd.ExecuteNonQuery();
 
                 if (rowsAffected > 0)
                 {
-                    // Ensure session is cleared before redirecting
+                    // Ensure session and session cookie are cleared before redirecting
                     Session.Abandon();
                     Session.Clear();
-                    Response.Cookies.Clear();
+                    if (Request.Cookies["ASP.NET_SessionId"] != null)
+                    {
+                        HttpCookie sessionCookie = new HttpCookie("ASP.NET_SessionId");
+                        sessionCookie.Expires = DateTime.Now.AddDays(-1);
+                        Response.Cookies.Add(sessionCookie);
+                    }
 
                     // Use a delay to allow the browser to process the alert before redirecting
                     ScriptManager.RegisterStartupScript(this, GetType(), "redirect",

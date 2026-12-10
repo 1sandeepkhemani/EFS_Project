@@ -38,10 +38,10 @@ namespace employeefeedback
             string connStr = ConfigurationManager.ConnectionStrings["FeedbackDB"].ConnectionString;
             using (SqlConnection conn = new SqlConnection(connStr))
             {
-                string query = "SELECT COUNT(*) FROM Employee WHERE EmployeeID = @EmployeeID";
+                string query = "SELECT COUNT(*) FROM Employee WHERE EmployeeID = @EmployeeID AND Active = 1 AND Role = '2'";
                 using (SqlCommand cmd = new SqlCommand(query, conn))
                 {
-                    cmd.Parameters.AddWithValue("@EmployeeID", empId);
+                    cmd.Parameters.AddWithValue("@EmployeeID", empId.ToString());
                     conn.Open();
                     int count = (int)cmd.ExecuteScalar();
                     return count > 0; // Return true if employee ID exists in the database
@@ -51,15 +51,15 @@ namespace employeefeedback
 
         protected void ValidateRating(object source, ServerValidateEventArgs args)
         {
-            args.IsValid = !string.IsNullOrEmpty(hdnRating.Value) && int.TryParse(hdnRating.Value, out _);
+            args.IsValid = !string.IsNullOrEmpty(hdnRating.Value) && int.TryParse(hdnRating.Value, out int r) && r >= 1 && r <= 5;
         }
 
         protected void btnSubmitFeedback_Click(object sender, EventArgs e)
         {
-            if (string.IsNullOrEmpty(hdnRating.Value) || !int.TryParse(hdnRating.Value, out _))
+            if (string.IsNullOrEmpty(hdnRating.Value) || !int.TryParse(hdnRating.Value, out int ratingVal) || ratingVal < 1 || ratingVal > 5)
             {
-                // Show alert if rating is not selected
-                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('Please select a rating before submitting.');", true);
+                // Show alert if rating is not selected or out of range
+                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('Please select a valid rating between 1 and 5 before submitting.');", true);
                 return;
             }
 
@@ -91,7 +91,7 @@ namespace employeefeedback
 
                     using (SqlCommand cmd = new SqlCommand(query, conn))
                     {
-                        cmd.Parameters.AddWithValue("@EmployeeID", empId);
+                        cmd.Parameters.AddWithValue("@EmployeeID", empId.ToString());
                         cmd.Parameters.AddWithValue("@CustomerName", customerName);
                         cmd.Parameters.AddWithValue("@CustomerMobile", customerMobile);
                         cmd.Parameters.AddWithValue("@Rating", rating);

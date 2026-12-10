@@ -71,24 +71,12 @@ namespace employeefeedback
 
         private string SavePhoto(HttpPostedFile file)
         {
-           
-          
-
-           
-            string[] allowedExtensions = { ".jpg", ".jpeg", ".png" };
-            string fileExt = Path.GetExtension(file.FileName).ToLower();
-
-           
-
-         
-            string fileName = "Photo_" + Guid.NewGuid().ToString() + fileExt;
-            string filePath = Server.MapPath("~/Images/Employees/") + fileName;
-
-           
-            file.SaveAs(filePath);
-
-          
-            return "Images/Employees/" + fileName;
+            string saved = FunctionFile.SaveValidatedPhoto(file, Server, "Images/Employees/userimage5.png", out string errorMessage);
+            if (errorMessage != null)
+            {
+                throw new InvalidOperationException(errorMessage);
+            }
+            return saved;
         }
 
         protected void btnUpdate_Click1(object sender, EventArgs e)

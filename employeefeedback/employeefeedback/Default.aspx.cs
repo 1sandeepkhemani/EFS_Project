@@ -43,7 +43,7 @@ namespace employeefeedback
         protected void btnLogin_Click(object sender, EventArgs e)
         {
             string username = txtUsername.Text.Trim();
-            string password = txtPassword.Text.Trim();
+            string password = txtPassword.Text;
 
             if (string.IsNullOrEmpty(username) || string.IsNullOrEmpty(password))
             {
@@ -71,15 +71,21 @@ namespace employeefeedback
                         int active = Convert.ToInt32(reader["Active"]);
                         int empId = Convert.ToInt32(reader["EmployeeID"]);
 
-                        if (active == 0)
-                        {
-                            lblMessage.Text = "Your account is deactivated.";
-                            return;
-                        }
-
                         if (storedPasswordHash == hashedPassword)
                         {
-                            string roleName = FunctionFile.GetRoleNameById(roleId); // Ensure this returns "Admin" or "Employee"
+                            if (active == 0)
+                            {
+                                lblMessage.Text = "Your account is deactivated.";
+                                return;
+                            }
+
+                            string roleName = FunctionFile.GetRoleNameById(roleId);
+
+                            if (roleName != "Admin" && roleName != "Employee")
+                            {
+                                lblMessage.Text = "Invalid user role configuration.";
+                                return;
+                            }
 
                             // Save to session
                             Session["UserName"] = username;
@@ -89,12 +95,13 @@ namespace employeefeedback
                             // Redirect based on role
                             if (roleName == "Admin")
                             {
-                                Response.Redirect("Dashboard.aspx");
+                                Response.Redirect("Dashboard.aspx", false);
                             }
-                            else if (roleName == "Employee")
+                            else
                             {
-                                Response.Redirect("EmployeeDashboard.aspx?EmployeeID=" + empId);
+                                Response.Redirect("EmployeeDashboard.aspx?EmployeeID=" + empId, false);
                             }
+                            Context.ApplicationInstance.CompleteRequest();
                         }
                         else
                         {
@@ -167,8 +174,8 @@ namespace employeefeedback
             }
             catch (Exception ex)
             {
-                // Log or show error
-                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('Error: " + ex.Message.Replace("'", "\\'") + "');", true);
+                System.Diagnostics.Debug.WriteLine("Contact submit error: " + ex.Message);
+                ClientScript.RegisterStartupScript(this.GetType(), "alert", "alert('Unable to submit your message right now. Please try again later.');", true);
             }
         }
     }

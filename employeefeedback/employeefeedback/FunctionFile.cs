@@ -120,6 +120,7 @@ namespace employeefeedback
 
 
             // Prevent caching on logout
+            FormsAuthentication.SignOut();
             Response.Cache.SetExpires(DateTime.Now.AddSeconds(-1));
             Response.Cache.SetCacheability(HttpCacheability.NoCache);
             Response.Cache.SetNoStore();
@@ -128,7 +129,8 @@ namespace employeefeedback
             Response.AppendHeader("Expires", "0");
 
             // Redirect to login page after logout
-            Response.Redirect("~/Logout.aspx");
+            Response.Redirect("~/Default.aspx", false);
+            HttpContext.Current?.ApplicationInstance?.CompleteRequest();
 
         }
 
@@ -145,9 +147,73 @@ namespace employeefeedback
             // If the user is not logged in, redirect to the login page
             if (Session["UserName"] == null || Session["Role"] == null || Session["EmployeeID"] == null)
             {
-              
-                Response.Redirect("~/Default.aspx");
+                Response.Redirect("~/Default.aspx", true);
             }
+        }
+
+        public static void RequireAdmin(HttpResponse Response, HttpSessionState Session)
+        {
+            PageLoad(Response, Session);
+
+            string sessionRole = Session["Role"]?.ToString();
+            if (!string.Equals(sessionRole, "Admin", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/EmployeeDashboard.aspx", true);
+            }
+        }
+
+        public static string EscapeCsvField(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return "";
+            }
+
+            string clean = value.Replace("\r", " ").Replace("\n", " ").Trim();
+            if (clean.StartsWith("=") || clean.StartsWith("+") || clean.StartsWith("-") || clean.StartsWith("@") || clean.StartsWith("\t"))
+            {
+                clean = "'" + clean;
+            }
+
+            if (clean.Contains(",") || clean.Contains("\""))
+            {
+                clean = "\"" + clean.Replace("\"", "\"\"") + "\"";
+            }
+
+            return clean;
+        }
+
+        public static string SaveValidatedPhoto(HttpPostedFile file, HttpServerUtility server, string fallbackPath, out string errorMessage)
+        {
+            errorMessage = null;
+            if (file == null || file.ContentLength == 0)
+            {
+                return fallbackPath;
+            }
+
+            const int maxBytes = 2 * 1024 * 1024; // 2 MB
+            if (file.ContentLength > maxBytes)
+            {
+                errorMessage = "Photo size must be 2 MB or less.";
+                return null;
+            }
+
+            string ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+            if (ext != ".jpg" && ext != ".jpeg" && ext != ".png")
+            {
+                errorMessage = "Only .jpg, .jpeg, and .png image files are allowed.";
+                return null;
+            }
+
+            string folderPath = server.MapPath("~/Images/Employees/");
+            if (!Directory.Exists(folderPath))
+            {
+                Directory.CreateDirectory(folderPath);
+            }
+
+            string fileName = "Photo_" + Guid.NewGuid().ToString() + ext;
+            file.SaveAs(Path.Combine(folderPath, fileName));
+            return "Images/Employees/" + fileName;
         }
 
 
@@ -169,34 +235,39 @@ namespace employeefeedback
         {
             try
             {
-                string jsonFilePath = HttpContext.Current.Server.MapPath("roles.json");
-                string jsonData = File.ReadAllText(jsonFilePath);  // Read the file content
-                List<Role> roles = JsonConvert.DeserializeObject<List<Role>>(jsonData);
+                string jsonFilePath = HttpContext.Current.Server.MapPath("~/roles.json");
+                string jsonData = File.ReadAllText(jsonFilePath);
+                List<Role> roles = JsonConvert.DeserializeObject<List<Role>>(jsonData) ?? new List<Role>();
                 Role role = roles.Find(r => r.RoleId == roleId);
 
                 return role?.RoleName ?? "Unknown";
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading roles: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Error loading roles: {ex.Message}");
                 return "Unknown";
             }
         }
 
         public static int GetRoleIdByName(string roleName)
         {
+            if (string.IsNullOrEmpty(roleName))
+            {
+                return -1;
+            }
+
             try
             {
-                string jsonFilePath = HttpContext.Current.Server.MapPath("roles.json");
-                string jsonData = File.ReadAllText(jsonFilePath);  // Read the file content
-                List<Role> roles = JsonConvert.DeserializeObject<List<Role>>(jsonData);
+                string jsonFilePath = HttpContext.Current.Server.MapPath("~/roles.json");
+                string jsonData = File.ReadAllText(jsonFilePath);
+                List<Role> roles = JsonConvert.DeserializeObject<List<Role>>(jsonData) ?? new List<Role>();
                 Role role = roles.Find(r => r.RoleName.Equals(roleName, StringComparison.OrdinalIgnoreCase));
 
                 return role?.RoleId ?? -1;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"Error loading roles: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"Error loading roles: {ex.Message}");
                 return -1;
             }
         }

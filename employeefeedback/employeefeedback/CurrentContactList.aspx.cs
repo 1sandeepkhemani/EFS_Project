@@ -11,7 +11,7 @@ namespace employeefeedback
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            FunctionFile.PageLoad(Response, Session);
+            FunctionFile.RequireAdmin(Response, Session);
 
             if (!IsPostBack)
             {
@@ -88,7 +88,7 @@ namespace employeefeedback
 
                 for (int j = 2; j < row.Cells.Count; j++) // Skip hidden ID column (index 0)
                 {
-                    string cellText = row.Cells[j].Text.Replace(",", " ");
+                    string cellText = FunctionFile.EscapeCsvField(row.Cells[j].Text);
                     Response.Write(cellText + (j < row.Cells.Count - 1 ? "," : ""));
                 }
 

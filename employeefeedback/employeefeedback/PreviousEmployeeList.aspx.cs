@@ -14,7 +14,7 @@ namespace employeefeedback
     {
         protected void Page_Load(object sender, EventArgs e)
         {
-            FunctionFile.PageLoad(Response, Session);
+            FunctionFile.RequireAdmin(Response, Session);
 
             if (!IsPostBack)
             {
@@ -65,27 +65,12 @@ namespace employeefeedback
             {
                 GridViewRow row = gvEmployees.Rows[i];
 
-                // SL No (Serial Number)
                 Response.Write((i + 1) + ",");
-
-
-                string EmployeeID = row.Cells[1].Text.Trim(); // Prevent issues with commas
-                Response.Write(EmployeeID + ",");
-
-
-                string employeeName = ((HyperLink)row.Cells[2].Controls[0]).Text;  // Assuming HyperLink is in the 3rd column (index 2)
-                Response.Write(employeeName + ",");
-
-
-
-
-                string MobileNo = row.Cells[3].Text.Trim();
-                Response.Write(MobileNo + ",");
-
-
-                string Role = row.Cells[4].Text.Trim();
-                Response.Write(Role);
-
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[1].Text) + ",");
+                string employeeName = ((HyperLink)row.Cells[2].Controls[0]).Text;
+                Response.Write(FunctionFile.EscapeCsvField(employeeName) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[3].Text) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[4].Text));
                 Response.Write("\n");
 
             }

@@ -141,10 +141,12 @@
         $('[data-bs-toggle="tooltip"]').tooltip();
     });
 
-    // Re-apply tooltip after partial postback in UpdatePanel
-    Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
-        $('[data-bs-toggle="tooltip"]').tooltip();
-    });
+    // Re-apply tooltip after partial postback in UpdatePanel (only when ScriptManager/Sys is present)
+    if (typeof Sys !== "undefined" && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+        Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+            $('[data-bs-toggle="tooltip"]').tooltip();
+        });
+    }
 </script>
 
 

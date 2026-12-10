@@ -59,7 +59,7 @@
         </asp:ScriptManager>
 
         <!-- Navbar -->
-        <nav class="navbar navbar-expand-lg navbar-light bg-light">
+        <nav class="navbar navbar-expand-lg navbar-light bg-light" style="position: relative; z-index: 1040;">
             <div class="container-fluid">
                 <asp:LinkButton ID="LinkButton4" CssClass="navbar-brand d-flex align-items-center ms-3" data-bs-toggle="tooltip" data-bs-placement="right" title="Employee Feedback System" runat="server">
                     <img src="Images/fulllogoefs2.png" alt="Logo" class="img-fluid me-2" style="width: 85px; height: 65px;">
@@ -76,7 +76,7 @@
                             Login
                         </a>
 
-        <ul class="dropdown-menu dropdown-menu-end p-3 shadow" id="loginDropdownMenu" aria-labelledby="navbarLoginDropdown" style="min-width: 320px;">
+        <ul class="dropdown-menu dropdown-menu-end p-3 shadow" id="loginDropdownMenu" aria-labelledby="navbarLoginDropdown" style="min-width: 320px; z-index: 1050;">
             <asp:UpdatePanel runat="server" UpdateMode="Conditional">
             <ContentTemplate>        
 

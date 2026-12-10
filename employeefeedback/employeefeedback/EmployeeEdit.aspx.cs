@@ -16,7 +16,7 @@ namespace employeefeedback
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            FunctionFile.PageLoad(Response, Session);
+            FunctionFile.RequireAdmin(Response, Session);
 
             if (!IsPostBack)
             {
@@ -104,7 +104,8 @@ namespace employeefeedback
             }
             catch (Exception ex)
             {
-                Response.Write("<script>alert('Error reading roles file: " + ex.Message + "');</script>");
+                string safeMsg = HttpUtility.JavaScriptStringEncode("Error reading roles file: " + ex.Message);
+                Response.Write($"<script>alert('{safeMsg}');</script>");
             }
         }
 
@@ -154,7 +155,13 @@ namespace employeefeedback
 
                 if (fulPhoto.HasFile)
                 {
-                    photoFileName = SavePhoto(fulPhoto.PostedFile);
+                    photoFileName = FunctionFile.SaveValidatedPhoto(fulPhoto.PostedFile, Server, hfPhotoPath.Value, out string photoError);
+                    if (photoError != null)
+                    {
+                        string safeErr = HttpUtility.JavaScriptStringEncode(photoError);
+                        Response.Write($"<script>alert('{safeErr}');</script>");
+                        return;
+                    }
                 }
 
                 else
@@ -212,7 +219,8 @@ namespace employeefeedback
             }
             catch (Exception ex)
             {
-                Response.Write("<script>alert('Error: " + ex.Message + "');</script>");
+                string safeMsg = HttpUtility.JavaScriptStringEncode("Error: " + ex.Message);
+                Response.Write($"<script>alert('{safeMsg}');</script>");
             }
         }
     }

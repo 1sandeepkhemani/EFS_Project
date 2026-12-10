@@ -20,23 +20,25 @@ namespace employeefeedback
             if (!IsPostBack)
             {
                 int empId = 0;
-                if (Int32.TryParse(Request.QueryString["empId"], out empId))
+                if (!Int32.TryParse(Request.QueryString["empId"], out empId))
                 {
-                    LoadEmployeeFeedback(empId);
-                  
-                    
+                    Response.Redirect("ErrorPage.aspx", true);
+                    return;
                 }
 
                 string userRole = Session["Role"]?.ToString();
+                int sessionEmpId = Convert.ToInt32(Session["EmployeeID"]);
+                if (!string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase) && empId != sessionEmpId)
+                {
+                    Response.Redirect("EmployeeDashboard.aspx", true);
+                    return;
+                }
 
+                LoadEmployeeFeedback(empId);
 
-                if (userRole == "Admin")
+                if (string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase))
                 {
                     EmployeeName.NavigateUrl = $"EmployeeDetail.aspx?empId={empId}";
-                }
-                else
-                {
-                   
                 }
             }
         }
@@ -101,29 +103,13 @@ namespace employeefeedback
             {
                 GridViewRow row = gvFeedback.Rows[i];
 
-                // SL No (Serial Number)
                 Response.Write((i + 1) + ",");
-
-                // Customer Name
-                string customerName = row.Cells[1].Text.Trim(); // Prevent issues with commas
-                Response.Write(customerName + ",");
-
-                // Mobile No
-                string mobileNo = row.Cells[2].Text.Trim();
-                Response.Write(mobileNo + ",");
-
-                // Extract Rating from the TemplateField (Using JavaScript rendered text)
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[1].Text) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[2].Text) + ",");
                 string Rating = gvFeedback.DataKeys[i].Values["Rating"].ToString();
-                Response.Write(Rating + ",");
-
-                // Comments
-                string comments = row.Cells[4].Text.Trim();
-                Response.Write(comments+ ",");
-
-                // Date
-                string feedbackDate = row.Cells[5].Text.Trim();
-                Response.Write(feedbackDate);
-
+                Response.Write(FunctionFile.EscapeCsvField(Rating) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[4].Text) + ",");
+                Response.Write(FunctionFile.EscapeCsvField(row.Cells[5].Text));
                 Response.Write("\n");
 
             }
@@ -180,14 +166,41 @@ namespace employeefeedback
             }
         }
 
+        private bool TryGetAuthorizedEmpId(out int empId)
+        {
+            empId = 0;
+            if (!Int32.TryParse(Request.QueryString["empId"], out empId))
+            {
+                return false;
+            }
+
+            string userRole = Session["Role"]?.ToString();
+            int sessionEmpId = Convert.ToInt32(Session["EmployeeID"]);
+            return string.Equals(userRole, "Admin", StringComparison.OrdinalIgnoreCase) || empId == sessionEmpId;
+        }
+
         protected void btnSearch_Click(object sender, EventArgs e)
         {
-           LoadGrid(Convert.ToInt32(Request.QueryString["empId"]), txtSearch.Text);
+            if (TryGetAuthorizedEmpId(out int empId))
+            {
+                LoadGrid(empId, txtSearch.Text);
+            }
+            else
+            {
+                Response.Redirect("EmployeeDashboard.aspx", true);
+            }
         }
 
         protected void txtSearch_TextChanged(object sender, EventArgs e)
         {
-            LoadGrid(Convert.ToInt32(Request.QueryString["empId"]), txtSearch.Text);
+            if (TryGetAuthorizedEmpId(out int empId))
+            {
+                LoadGrid(empId, txtSearch.Text);
+            }
+            else
+            {
+                Response.Redirect("EmployeeDashboard.aspx", true);
+            }
         }
     }
 }

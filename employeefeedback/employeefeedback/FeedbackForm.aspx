@@ -41,8 +41,10 @@
              }
          }
 
-         $(document).ready(function () {
-             $('[data-bs-toggle="tooltip"]').tooltip();
+         document.addEventListener("DOMContentLoaded", function () {
+             if (typeof $ !== "undefined" && $.fn && $.fn.tooltip) {
+                 $('[data-bs-toggle="tooltip"]').tooltip();
+             }
          });
 
      </script>
